@@ -1,0 +1,37 @@
+name: "user-service-compose"
+
+networks:
+  user-service-net:
+    driver: bridge
+
+services:
+  database-server:
+    image: mi-postgres:latest
+    networks:
+      - user-service-net
+    environment:
+      POSTGRES_DB: user-service
+      POSTGRES_USER: user-service
+      POSTGRES_PASSWORD: user-service
+    ports:
+      - "5436:5432"
+    volumes:
+      - user-service-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user-service -d user-service" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    image: user-service
+    networks:
+      - user-service-net
+    ports:
+      - "8080:8080"
+    depends_on:
+      database-server:
+        condition: service_healthy
+
+volumes:
+  user-service-data:
